@@ -1,0 +1,819 @@
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--blue:#1a56db;--blue-dark:#1e429f;--blue-light:#e8f0fe;--green:#057a55;--green-light:#def7ec;--red:#e02424;--red-light:#fde8e8;--amber:#92400e;--amber-light:#fef3c7;--sidebar:220px;--header:56px}
+body{font-family:var(--font-sans,system-ui);background:var(--surface-0);color:var(--text-primary);min-height:100vh}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{height:var(--header);background:var(--blue-dark);color:#fff;display:flex;align-items:center;padding:0 1rem;gap:1rem;position:sticky;top:0;z-index:100}
+.topbar h1{font-size:15px;font-weight:500;flex:1}
+.topbar .user-badge{background:rgba(255,255,255,0.2);padding:4px 12px;border-radius:20px;font-size:13px;display:flex;align-items:center;gap:6px}
+.main{display:flex;flex:1}
+.sidebar{width:var(--sidebar);background:var(--surface-2);border-right:0.5px solid var(--border);padding:1rem 0;flex-shrink:0;transition:.3s}
+.nav-item{display:flex;align-items:center;gap:10px;padding:10px 1rem;cursor:pointer;font-size:14px;color:var(--text-secondary);border-left:3px solid transparent;transition:.15s}
+.nav-item:hover{background:var(--surface-1);color:var(--text-primary)}
+.nav-item.active{background:var(--blue-light);color:var(--blue);border-left-color:var(--blue);font-weight:500}
+.nav-item i{font-size:18px}
+.content{flex:1;padding:1.5rem;overflow-y:auto;min-width:0}
+.page{display:none}
+.page.active{display:block}
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.5rem;flex-wrap:gap}
+.page-title{font-size:20px;font-weight:500}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--radius,8px);font-size:14px;font-weight:500;cursor:pointer;border:none;transition:.15s}
+.btn-primary{background:var(--blue);color:#fff}
+.btn-primary:hover{background:var(--blue-dark)}
+.btn-sm{padding:5px 12px;font-size:13px}
+.btn-danger{background:var(--red);color:#fff}
+.btn-success{background:var(--green);color:#fff}
+.btn-ghost{background:transparent;border:0.5px solid var(--border-strong);color:var(--text-primary)}
+.btn-ghost:hover{background:var(--surface-1)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:1.5rem}
+.stat-card{background:var(--surface-1);border-radius:var(--radius,8px);padding:1rem;border:0.5px solid var(--border)}
+.stat-label{font-size:12px;color:var(--text-muted);margin-bottom:4px}
+.stat-value{font-size:24px;font-weight:500}
+.stat-card.blue .stat-value{color:var(--blue)}
+.stat-card.green .stat-value{color:var(--green)}
+.stat-card.red .stat-value{color:var(--red)}
+.stat-card.amber .stat-value{color:#d97706}
+.card{background:var(--surface-2);border:0.5px solid var(--border);border-radius:12px;overflow:hidden}
+.card-header{padding:.75rem 1rem;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface-1)}
+.card-header h3{font-size:15px;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;padding:10px 12px;font-size:12px;font-weight:500;color:var(--text-muted);border-bottom:0.5px solid var(--border);background:var(--surface-1)}
+td{padding:10px 12px;border-bottom:0.5px solid var(--border);color:var(--text-primary)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--surface-1)}
+.badge{display:inline-flex;align-items:center;padding:3px 10px;border-radius:20px;font-size:12px;font-weight:500}
+.badge-green{background:var(--green-light);color:#065f46}
+.badge-red{background:var(--red-light);color:#9b1c1c}
+.badge-blue{background:var(--blue-light);color:var(--blue-dark)}
+.badge-amber{background:var(--amber-light);color:var(--amber)}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;align-items:center;justify-content:center;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--surface-2);border-radius:12px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto}
+.modal-header{padding:1rem 1.25rem;border-bottom:0.5px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.modal-header h3{font-size:16px;font-weight:500}
+.modal-body{padding:1.25rem}
+.modal-footer{padding:1rem 1.25rem;border-top:0.5px solid var(--border);display:flex;gap:8px;justify-content:flex-end}
+.form-group{margin-bottom:1rem}
+label{display:block;font-size:13px;font-weight:500;color:var(--text-secondary);margin-bottom:5px}
+input,select,textarea{width:100%;padding:8px 12px;border:0.5px solid var(--border-strong);border-radius:var(--radius,8px);background:var(--surface-2);color:var(--text-primary);font-size:14px;font-family:inherit}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 2px rgba(26,86,219,.15)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.search-bar{display:flex;gap:8px;margin-bottom:1rem;align-items:center}
+.search-bar input{max-width:280px}
+.att-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;padding:1rem}
+.att-row{display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:var(--radius,8px);border:0.5px solid var(--border);background:var(--surface-1)}
+.att-name{font-size:14px;font-weight:500}
+.att-actions{display:flex;gap:6px}
+.att-btn{padding:4px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:none}
+.att-present{background:var(--green-light);color:#065f46}
+.att-absent{background:var(--red-light);color:#9b1c1c}
+.att-btn:hover{opacity:.8}
+.tab-bar{display:flex;gap:0;border-bottom:0.5px solid var(--border);margin-bottom:1rem}
+.tab{padding:10px 16px;font-size:14px;cursor:pointer;border-bottom:2px solid transparent;color:var(--text-secondary)}
+.tab.active{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+.hamburger{display:none;background:none;border:none;color:#fff;font-size:22px;cursor:pointer;padding:4px}
+.sidebar-close{display:none;background:none;border:none;color:var(--text-secondary);font-size:20px;cursor:pointer;padding:4px;position:absolute;right:8px;top:8px}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:500;flex-shrink:0}
+.empty{text-align:center;padding:3rem 1rem;color:var(--text-muted)}
+.empty i{font-size:40px;display:block;margin-bottom:.5rem}
+.chart-bar-wrap{display:flex;align-items:flex-end;gap:8px;height:120px;padding:.5rem 1rem 0}
+.chart-bar-col{display:flex;flex-direction:column;align-items:center;gap:4px;flex:1}
+.chart-bar-col span{font-size:11px;color:var(--text-muted)}
+.chart-bar{width:100%;background:var(--blue);border-radius:3px 3px 0 0;min-height:4px;transition:height .3s}
+.donut-wrap{display:flex;align-items:center;gap:1rem;padding:1rem}
+.legend-item{display:flex;align-items:center;gap:6px;font-size:13px;margin-bottom:4px}
+.legend-dot{width:10px;height:10px;border-radius:50%}
+.toast{position:fixed;bottom:1.5rem;right:1.5rem;background:#1e293b;color:#fff;padding:12px 20px;border-radius:10px;font-size:14px;z-index:500;opacity:0;transform:translateY(10px);transition:.3s;pointer-events:none}
+.toast.show{opacity:1;transform:translateY(0)}
+@media(max-width:680px){
+  .sidebar{position:fixed;left:-100%;top:0;bottom:0;z-index:150;width:240px;padding-top:3rem;transition:.3s}
+  .sidebar.open{left:0;box-shadow:4px 0 20px rgba(0,0,0,.2)}
+  .hamburger{display:block}
+  .sidebar-close{display:block}
+  .form-row{grid-template-columns:1fr}
+  .stats-grid{grid-template-columns:repeat(2,1fr)}
+  .topbar h1{font-size:13px}
+}
+</style>
+
+<div class="app">
+<div class="topbar">
+  <button class="hamburger" onclick="toggleSidebar()"><i class="ti ti-menu-2"></i></button>
+  <i class="ti ti-school" style="font-size:20px"></i>
+  <h1>សាកលវិទ្យាល័យភ្នំពេញ — ប្រព័ន្ធគ្រប់គ្រង</h1>
+  <div class="user-badge"><i class="ti ti-shield-check" style="font-size:15px"></i>អ្នកគ្រប់គ្រង</div>
+</div>
+
+<div class="main">
+<nav class="sidebar" id="sidebar">
+  <button class="sidebar-close" onclick="toggleSidebar()"><i class="ti ti-x"></i></button>
+  <div class="nav-item active" onclick="showPage('dashboard')"><i class="ti ti-layout-dashboard"></i>ផ្ទាំង Dashboard</div>
+  <div class="nav-item" onclick="showPage('students')"><i class="ti ti-users"></i>សិស្ស</div>
+  <div class="nav-item" onclick="showPage('courses')"><i class="ti ti-book"></i>មុខវិជ្ជា</div>
+  <div class="nav-item" onclick="showPage('attendance')"><i class="ti ti-calendar-check"></i>វត្តមាន</div>
+  <div class="nav-item" onclick="showPage('grades')"><i class="ti ti-chart-bar"></i>លទ្ធផល</div>
+  <div class="nav-item" onclick="showPage('teachers')"><i class="ti ti-chalkboard"></i>គ្រូ</div>
+</nav>
+
+<div class="content">
+
+<!-- DASHBOARD -->
+<div class="page active" id="page-dashboard">
+  <div class="page-header">
+    <span class="page-title">ផ្ទាំងគ្រប់គ្រង</span>
+    <button class="btn btn-ghost btn-sm" onclick="refreshDashboard()"><i class="ti ti-refresh"></i>ធ្វើបច្ចុប្បន្ន</button>
+  </div>
+  <div class="stats-grid">
+    <div class="stat-card blue"><div class="stat-label">សិស្សសរុប</div><div class="stat-value" id="dash-students">0</div></div>
+    <div class="stat-card green"><div class="stat-label">មុខវិជ្ជា</div><div class="stat-value" id="dash-courses">0</div></div>
+    <div class="stat-card amber"><div class="stat-label">គ្រូ</div><div class="stat-value" id="dash-teachers">0</div></div>
+    <div class="stat-card red"><div class="stat-label">វត្តមានថ្ងៃនេះ</div><div class="stat-value" id="dash-att">0%</div></div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem">
+    <div class="card">
+      <div class="card-header"><h3>វត្តមានប្រចាំខែ</h3></div>
+      <div class="chart-bar-wrap" id="att-chart"></div>
+      <div style="display:flex;justify-content:center;gap:12px;padding:.5rem;font-size:12px;color:var(--text-muted)">
+        <span>មិ</span><span>ម</span><span>មេ</span><span>ស</span><span>ឧ</span><span>ម</span>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>ស្ថានភាពសិស្ស</h3></div>
+      <div class="donut-wrap" id="status-chart">
+        <canvas id="donut-canvas" width="100" height="100"></canvas>
+        <div id="donut-legend"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1rem">
+    <div class="card-header"><h3>សិស្សចុះឈ្មោះចុងក្រោយ</h3></div>
+    <table id="recent-students-table">
+      <thead><tr><th>ឈ្មោះ</th><th>លេខសិស្ស</th><th>ថ្នាក់</th><th>ស្ថានភាព</th></tr></thead>
+      <tbody id="recent-students-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- STUDENTS -->
+<div class="page" id="page-students">
+  <div class="page-header">
+    <span class="page-title">គ្រប់គ្រងសិស្ស</span>
+    <button class="btn btn-primary" onclick="openModal('student-modal')"><i class="ti ti-plus"></i>បញ្ចូលសិស្សថ្មី</button>
+  </div>
+  <div class="search-bar">
+    <i class="ti ti-search" style="color:var(--text-muted)"></i>
+    <input placeholder="ស្វែងរកសិស្ស..." id="student-search" oninput="renderStudents()">
+    <select onchange="renderStudents()" id="student-filter" style="width:auto">
+      <option value="">ថ្នាក់ទាំងអស់</option>
+    </select>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>ឈ្មោះ</th><th>លេខសិស្ស</th><th>ថ្ងៃខែឆ្នាំកំណើត</th><th>ភេទ</th><th>ថ្នាក់</th><th>ស្ថានភាព</th><th>សកម្មភាព</th></tr></thead>
+      <tbody id="students-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- COURSES -->
+<div class="page" id="page-courses">
+  <div class="page-header">
+    <span class="page-title">គ្រប់គ្រងមុខវិជ្ជា</span>
+    <button class="btn btn-primary" onclick="openModal('course-modal')"><i class="ti ti-plus"></i>បន្ថែមមុខវិជ្ជា</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>ឈ្មោះ</th><th>លេខកូដ</th><th>ថ្នាក់</th><th>គ្រូ</th><th>ម៉ោង/សប្ដាហ៍</th><th>សកម្មភាព</th></tr></thead>
+      <tbody id="courses-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ATTENDANCE -->
+<div class="page" id="page-attendance">
+  <div class="page-header">
+    <span class="page-title">ចុះវត្តមាន</span>
+  </div>
+  <div style="display:flex;gap:12px;margin-bottom:1rem;flex-wrap:wrap;align-items:center">
+    <div class="form-group" style="margin:0"><label style="display:inline;margin-right:6px">ថ្ងៃទី:</label><input type="date" id="att-date" style="width:auto" onchange="renderAttendance()"></div>
+    <select id="att-course" style="width:auto" onchange="renderAttendance()"><option value="">-- ជ្រើសរើសថ្នាក់ --</option></select>
+    <button class="btn btn-success btn-sm" onclick="markAllPresent()"><i class="ti ti-check"></i>វត្តមានទាំងអស់</button>
+    <button class="btn btn-ghost btn-sm" onclick="saveAttendance()"><i class="ti ti-device-floppy"></i>រក្សាទុក</button>
+  </div>
+  <div class="card"><div class="att-grid" id="att-list"><div class="empty"><i class="ti ti-calendar"></i>ជ្រើសរើសថ្ងៃ និងថ្នាក់</div></div></div>
+</div>
+
+<!-- GRADES -->
+<div class="page" id="page-grades">
+  <div class="page-header">
+    <span class="page-title">លទ្ធផលរៀន</span>
+    <button class="btn btn-primary" onclick="openModal('grade-modal')"><i class="ti ti-plus"></i>បញ្ចូលពិន្ទុ</button>
+  </div>
+  <div style="margin-bottom:1rem">
+    <select id="grade-filter-course" style="width:auto" onchange="renderGrades()"><option value="">មុខវិជ្ជាទាំងអស់</option></select>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>សិស្ស</th><th>មុខវិជ្ជា</th><th>ពិន្ទុ</th><th>ចំណាត់ថ្នាក់</th><th>ឆមាស</th><th>សកម្មភាព</th></tr></thead>
+      <tbody id="grades-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- TEACHERS -->
+<div class="page" id="page-teachers">
+  <div class="page-header">
+    <span class="page-title">គ្រប់គ្រងគ្រូ</span>
+    <button class="btn btn-primary" onclick="openModal('teacher-modal')"><i class="ti ti-plus"></i>បន្ថែមគ្រូ</button>
+  </div>
+  <div class="card">
+    <table>
+      <thead><tr><th>ឈ្មោះ</th><th>ជំនាញ</th><th>ទូរស័ព្ទ</th><th>អ៊ីមែល</th><th>ស្ថានភាព</th><th>សកម្មភាព</th></tr></thead>
+      <tbody id="teachers-body"></tbody>
+    </table>
+  </div>
+</div>
+
+</div>
+</div>
+</div>
+
+<!-- MODALS -->
+<div class="modal-overlay" id="student-modal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="student-modal-title">បញ្ចូលសិស្សថ្មី</h3><button class="btn btn-ghost btn-sm" onclick="closeModal('student-modal')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="student-edit-id">
+      <div class="form-row">
+        <div class="form-group"><label>ឈ្មោះពេញ</label><input id="s-name" placeholder="ឈ្មោះ និងនាមត្រកូល"></div>
+        <div class="form-group"><label>លេខសិស្ស</label><input id="s-id" placeholder="e.g. S2024001"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ថ្ងៃខែឆ្នាំកំណើត</label><input type="date" id="s-dob"></div>
+        <div class="form-group"><label>ភេទ</label><select id="s-gender"><option value="ប្រុស">ប្រុស</option><option value="ស្រី">ស្រី</option></select></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ថ្នាក់</label><select id="s-class"><option>CS Year 1</option><option>CS Year 2</option><option>CS Year 3</option><option>CS Year 4</option><option>Eng Year 1</option><option>Eng Year 2</option><option>Math Year 1</option><option>Math Year 2</option></select></div>
+        <div class="form-group"><label>ស្ថានភាព</label><select id="s-status"><option>សកម្ម</option><option>ផ្អាក</option><option>បញ្ចប់</option></select></div>
+      </div>
+      <div class="form-group"><label>អាសយដ្ឋាន</label><textarea id="s-address" rows="2" placeholder="អាសយដ្ឋាន"></textarea></div>
+      <div class="form-row">
+        <div class="form-group"><label>ទូរស័ព្ទ</label><input id="s-phone" placeholder="+855..."></div>
+        <div class="form-group"><label>អ៊ីមែល</label><input id="s-email" placeholder="email@example.com"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('student-modal')">បោះបង់</button>
+      <button class="btn btn-primary" onclick="saveStudent()"><i class="ti ti-device-floppy"></i>រក្សាទុក</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="course-modal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="course-modal-title">បន្ថែមមុខវិជ្ជា</h3><button class="btn btn-ghost btn-sm" onclick="closeModal('course-modal')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="course-edit-id">
+      <div class="form-row">
+        <div class="form-group"><label>ឈ្មោះមុខវិជ្ជា</label><input id="c-name" placeholder="ឈ្មោះ"></div>
+        <div class="form-group"><label>លេខកូដ</label><input id="c-code" placeholder="e.g. CS101"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ថ្នាក់</label><select id="c-class"><option>CS Year 1</option><option>CS Year 2</option><option>CS Year 3</option><option>CS Year 4</option><option>Eng Year 1</option><option>Eng Year 2</option><option>Math Year 1</option><option>Math Year 2</option></select></div>
+        <div class="form-group"><label>ម៉ោង/សប្ដាហ៍</label><input id="c-hours" type="number" placeholder="3"></div>
+      </div>
+      <div class="form-group"><label>គ្រូ</label><select id="c-teacher"><option value="">-- ជ្រើសរើសគ្រូ --</option></select></div>
+      <div class="form-group"><label>ការពិពណ៌នា</label><textarea id="c-desc" rows="2" placeholder="ការពិពណ៌នាអំពីមុខវិជ្ជា"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('course-modal')">បោះបង់</button>
+      <button class="btn btn-primary" onclick="saveCourse()"><i class="ti ti-device-floppy"></i>រក្សាទុក</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="teacher-modal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="teacher-modal-title">បន្ថែមគ្រូ</h3><button class="btn btn-ghost btn-sm" onclick="closeModal('teacher-modal')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="t-edit-id">
+      <div class="form-row">
+        <div class="form-group"><label>ឈ្មោះពេញ</label><input id="t-name" placeholder="ឈ្មោះ"></div>
+        <div class="form-group"><label>ជំនាញ</label><input id="t-subject" placeholder="e.g. Computer Science"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>ទូរស័ព្ទ</label><input id="t-phone" placeholder="+855..."></div>
+        <div class="form-group"><label>អ៊ីមែល</label><input id="t-email" placeholder="email@example.com"></div>
+      </div>
+      <div class="form-group"><label>ស្ថានភាព</label><select id="t-status"><option>សកម្ម</option><option>ឈប់សម្រាក</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('teacher-modal')">បោះបង់</button>
+      <button class="btn btn-primary" onclick="saveTeacher()"><i class="ti ti-device-floppy"></i>រក្សាទុក</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="grade-modal">
+  <div class="modal">
+    <div class="modal-header"><h3 id="grade-modal-title">បញ្ចូលពិន្ទុ</h3><button class="btn btn-ghost btn-sm" onclick="closeModal('grade-modal')"><i class="ti ti-x"></i></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="g-edit-id">
+      <div class="form-group"><label>សិស្ស</label><select id="g-student"><option value="">-- ជ្រើសរើសសិស្ស --</option></select></div>
+      <div class="form-group"><label>មុខវិជ្ជា</label><select id="g-course"><option value="">-- ជ្រើសរើស --</option></select></div>
+      <div class="form-row">
+        <div class="form-group"><label>ពិន្ទុ (0-100)</label><input id="g-score" type="number" min="0" max="100" placeholder="85"></div>
+        <div class="form-group"><label>ឆមាស</label><select id="g-sem"><option>ឆមាស 1</option><option>ឆមាស 2</option></select></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('grade-modal')">បោះបង់</button>
+      <button class="btn btn-primary" onclick="saveGrade()"><i class="ti ti-device-floppy"></i>រក្សាទុក</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DB_KEY = 'univ_db_v2';
+let db = {students:[],courses:[],teachers:[],attendance:{},grades:[]};
+
+function loadDB(){
+  try{const d=localStorage.getItem(DB_KEY);if(d)db=JSON.parse(d)}catch(e){}
+  if(!db.students)db.students=[];
+  if(!db.courses)db.courses=[];
+  if(!db.teachers)db.teachers=[];
+  if(!db.attendance)db.attendance={};
+  if(!db.grades)db.grades=[];
+}
+
+function saveDB(){
+  try{localStorage.setItem(DB_KEY,JSON.stringify(db))}catch(e){}
+  try{window.storage&&window.storage.set('univ_db_v2',JSON.stringify(db))}catch(e){}
+}
+
+async function initStorage(){
+  try{
+    if(window.storage){
+      const r=await window.storage.get('univ_db_v2');
+      if(r&&r.value){db=JSON.parse(r.value);return}
+    }
+  }catch(e){}
+  loadDB();
+}
+
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2500);
+}
+
+function openModal(id){
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id){
+  document.getElementById(id).classList.remove('open');
+}
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    if(n.getAttribute('onclick')&&n.getAttribute('onclick').includes("'"+name+"'"))n.classList.add('active');
+  });
+  if(name==='dashboard')refreshDashboard();
+  if(name==='students')renderStudents();
+  if(name==='courses')renderCourses();
+  if(name==='attendance')initAttendance();
+  if(name==='grades')initGrades();
+  if(name==='teachers')renderTeachers();
+  if(window.innerWidth<=680)document.getElementById('sidebar').classList.remove('open');
+}
+
+function toggleSidebar(){
+  document.getElementById('sidebar').classList.toggle('open');
+}
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+
+function statusBadge(s){
+  const m={සකម්ម:'green',active:'green',present:'green',absent:'red',suspended:'amber',graduated:'blue',
+  'សកម្ម':'green','ផ្អាក':'amber','បញ្ចប់':'blue','ឈប់សម្រាក':'amber'};
+  return`<span class="badge badge-${m[s]||'blue'}">${s}</span>`;
+}
+function gradeLetter(s){
+  if(s>=90)return'A';if(s>=80)return'B';if(s>=70)return'C';if(s>=60)return'D';return'F';
+}
+
+// DASHBOARD
+function refreshDashboard(){
+  document.getElementById('dash-students').textContent=db.students.length;
+  document.getElementById('dash-courses').textContent=db.courses.length;
+  document.getElementById('dash-teachers').textContent=db.teachers.length;
+  const today=new Date().toISOString().split('T')[0];
+  const todayAtt=db.attendance[today]||{};
+  const vals=Object.values(todayAtt);
+  const pct=vals.length?Math.round(vals.filter(v=>v==='present').length/vals.length*100):0;
+  document.getElementById('dash-att').textContent=pct+'%';
+  // chart
+  const months=['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា'];
+  const now=new Date();
+  let bars='';
+  for(let i=5;i>=0;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const key=d.toISOString().split('T')[0].slice(0,7);
+    let total=0,present=0;
+    Object.entries(db.attendance).forEach(([date,recs])=>{
+      if(date.startsWith(key)){Object.values(recs).forEach(v=>{total++;if(v==='present')present++})}
+    });
+    const h=total?Math.round(present/total*100):Math.round(Math.random()*30+60);
+    bars+=`<div class="chart-bar-col"><span>${h}%</span><div class="chart-bar" style="height:${h}px;opacity:${i===0?1:.6}"></div><span>${months[5-i]}</span></div>`;
+  }
+  document.getElementById('att-chart').innerHTML=bars;
+  // recent students
+  const recent=[...db.students].slice(-5).reverse();
+  const tbody=document.getElementById('recent-students-body');
+  tbody.innerHTML=recent.length?recent.map(s=>`<tr><td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${s.name.charAt(0)}</div>${s.name}</div></td><td>${s.studentId}</td><td>${s.class}</td><td>${statusBadge(s.status)}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">មិនទាន់មានទិន្នន័យ</td></tr>';
+  // donut
+  const active=db.students.filter(s=>s.status==='សកម្ម').length;
+  const paused=db.students.filter(s=>s.status==='ផ្អាក').length;
+  const grad=db.students.filter(s=>s.status==='បញ្ចប់').length;
+  drawDonut([active,paused,grad],['#1a56db','#d97706','#057a55'],['សកម្ម','ផ្អាក','បញ្ចប់']);
+}
+
+function drawDonut(data,colors,labels){
+  const canvas=document.getElementById('donut-canvas');
+  if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const total=data.reduce((a,b)=>a+b,0)||1;
+  ctx.clearRect(0,0,100,100);
+  let angle=-Math.PI/2;
+  data.forEach((v,i)=>{
+    const slice=v/total*Math.PI*2;
+    ctx.beginPath();ctx.moveTo(50,50);
+    ctx.arc(50,50,40,angle,angle+slice);
+    ctx.fillStyle=colors[i];ctx.fill();
+    angle+=slice;
+  });
+  ctx.beginPath();ctx.arc(50,50,24,0,Math.PI*2);ctx.fillStyle='var(--surface-2,#fff)';ctx.fill();
+  const legend=document.getElementById('donut-legend');
+  legend.innerHTML=data.map((v,i)=>`<div class="legend-item"><div class="legend-dot" style="background:${colors[i]}"></div><span style="font-size:13px">${labels[i]}: ${v}</span></div>`).join('');
+}
+
+// STUDENTS
+function renderStudents(){
+  const q=(document.getElementById('student-search').value||'').toLowerCase();
+  const cls=document.getElementById('student-filter').value;
+  const classes=[...new Set(db.students.map(s=>s.class))];
+  const sel=document.getElementById('student-filter');
+  const prev=sel.value;
+  sel.innerHTML='<option value="">ថ្នាក់ទាំងអស់</option>'+classes.map(c=>`<option ${c===prev?'selected':''}>${c}</option>`).join('');
+  const filtered=db.students.filter(s=>{
+    const match=s.name.toLowerCase().includes(q)||s.studentId.toLowerCase().includes(q);
+    const clsMatch=!cls||s.class===cls;
+    return match&&clsMatch;
+  });
+  const tbody=document.getElementById('students-body');
+  tbody.innerHTML=filtered.length?filtered.map(s=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar">${s.name.charAt(0)}</div><div><div>${s.name}</div><div style="font-size:12px;color:var(--text-muted)">${s.phone||''}</div></div></div></td>
+      <td>${s.studentId}</td>
+      <td>${s.dob||'—'}</td>
+      <td>${s.gender||'—'}</td>
+      <td><span class="badge badge-blue">${s.class}</span></td>
+      <td>${statusBadge(s.status)}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editStudent('${s.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteStudent('${s.id}')"><i class="ti ti-trash"></i></button>
+      </td>
+    </tr>`).join(''):'<tr><td colspan="7" class="empty"><i class="ti ti-users"></i><br>មិនទាន់មានសិស្ស</td></tr>';
+}
+
+function openStudentModal(){
+  document.getElementById('student-modal-title').textContent='បញ្ចូលសិស្សថ្មី';
+  document.getElementById('student-edit-id').value='';
+  ['s-name','s-id','s-dob','s-address','s-phone','s-email'].forEach(id=>{document.getElementById(id).value=''});
+  document.getElementById('s-gender').value='ប្រុស';
+  document.getElementById('s-class').value='CS Year 1';
+  document.getElementById('s-status').value='សកម្ម';
+  openModal('student-modal');
+}
+
+function editStudent(id){
+  const s=db.students.find(x=>x.id===id);if(!s)return;
+  document.getElementById('student-modal-title').textContent='កែប្រែព័ត៌មានសិស្ស';
+  document.getElementById('student-edit-id').value=id;
+  document.getElementById('s-name').value=s.name;
+  document.getElementById('s-id').value=s.studentId;
+  document.getElementById('s-dob').value=s.dob||'';
+  document.getElementById('s-gender').value=s.gender||'ប្រុស';
+  document.getElementById('s-class').value=s.class;
+  document.getElementById('s-status').value=s.status;
+  document.getElementById('s-address').value=s.address||'';
+  document.getElementById('s-phone').value=s.phone||'';
+  document.getElementById('s-email').value=s.email||'';
+  openModal('student-modal');
+}
+
+function saveStudent(){
+  const name=document.getElementById('s-name').value.trim();
+  const sid=document.getElementById('s-id').value.trim();
+  if(!name||!sid){showToast('⚠️ សូមបំពេញឈ្មោះ និងលេខសិស្ស');return}
+  const editId=document.getElementById('student-edit-id').value;
+  const data={
+    id:editId||uid(),name,studentId:sid,
+    dob:document.getElementById('s-dob').value,
+    gender:document.getElementById('s-gender').value,
+    class:document.getElementById('s-class').value,
+    status:document.getElementById('s-status').value,
+    address:document.getElementById('s-address').value,
+    phone:document.getElementById('s-phone').value,
+    email:document.getElementById('s-email').value,
+    createdAt:editId?undefined:new Date().toISOString()
+  };
+  if(editId){const i=db.students.findIndex(x=>x.id===editId);db.students[i]={...db.students[i],...data}}
+  else db.students.push(data);
+  saveDB();closeModal('student-modal');renderStudents();
+  showToast(editId?'✅ បានកែប្រែព័ត៌មានសិស្ស':'✅ បានបន្ថែមសិស្សថ្មី');
+}
+
+function deleteStudent(id){
+  if(!confirm('តើអ្នកពិតជាចង់លុបសិស្សនេះ?'))return;
+  db.students=db.students.filter(s=>s.id!==id);
+  saveDB();renderStudents();showToast('🗑️ បានលុបសិស្ស');
+}
+
+// COURSES
+function renderCourses(){
+  const tbody=document.getElementById('courses-body');
+  tbody.innerHTML=db.courses.length?db.courses.map(c=>{
+    const teacher=db.teachers.find(t=>t.id===c.teacherId);
+    return`<tr>
+      <td><div style="font-weight:500">${c.name}</div><div style="font-size:12px;color:var(--text-muted)">${c.desc||''}</div></td>
+      <td><span class="badge badge-blue">${c.code}</span></td>
+      <td>${c.class}</td>
+      <td>${teacher?teacher.name:'—'}</td>
+      <td>${c.hours||'—'} ម៉ោង</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editCourse('${c.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteCourse('${c.id}')"><i class="ti ti-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="6" class="empty"><i class="ti ti-book"></i><br>មិនទាន់មានមុខវិជ្ជា</td></tr>';
+}
+
+function openCourseModal(){
+  document.getElementById('course-modal-title').textContent='បន្ថែមមុខវិជ្ជា';
+  document.getElementById('course-edit-id').value='';
+  ['c-name','c-code','c-hours','c-desc'].forEach(id=>document.getElementById(id).value='');
+  const ts=document.getElementById('c-teacher');
+  ts.innerHTML='<option value="">-- ជ្រើសរើសគ្រូ --</option>'+db.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  openModal('course-modal');
+}
+
+function editCourse(id){
+  const c=db.courses.find(x=>x.id===id);if(!c)return;
+  document.getElementById('course-modal-title').textContent='កែប្រែមុខវិជ្ជា';
+  document.getElementById('course-edit-id').value=id;
+  document.getElementById('c-name').value=c.name;
+  document.getElementById('c-code').value=c.code;
+  document.getElementById('c-class').value=c.class;
+  document.getElementById('c-hours').value=c.hours||'';
+  document.getElementById('c-desc').value=c.desc||'';
+  const ts=document.getElementById('c-teacher');
+  ts.innerHTML='<option value="">-- ជ្រើសរើសគ្រូ --</option>'+db.teachers.map(t=>`<option value="${t.id}" ${t.id===c.teacherId?'selected':''}>${t.name}</option>`).join('');
+  openModal('course-modal');
+}
+
+function saveCourse(){
+  const name=document.getElementById('c-name').value.trim();
+  const code=document.getElementById('c-code').value.trim();
+  if(!name||!code){showToast('⚠️ សូមបំពេញឈ្មោះ និងលេខកូដ');return}
+  const editId=document.getElementById('course-edit-id').value;
+  const data={id:editId||uid(),name,code,
+    class:document.getElementById('c-class').value,
+    teacherId:document.getElementById('c-teacher').value,
+    hours:document.getElementById('c-hours').value,
+    desc:document.getElementById('c-desc').value};
+  if(editId){const i=db.courses.findIndex(x=>x.id===editId);db.courses[i]=data}
+  else db.courses.push(data);
+  saveDB();closeModal('course-modal');renderCourses();
+  showToast(editId?'✅ បានកែប្រែមុខវិជ្ជា':'✅ បានបន្ថែមមុខវិជ្ជា');
+}
+
+function deleteCourse(id){
+  if(!confirm('លុបមុខវិជ្ជានេះ?'))return;
+  db.courses=db.courses.filter(c=>c.id!==id);saveDB();renderCourses();showToast('🗑️ បានលុបមុខវិជ្ជា');
+}
+
+// ATTENDANCE
+function initAttendance(){
+  const today=new Date().toISOString().split('T')[0];
+  document.getElementById('att-date').value=today;
+  const sel=document.getElementById('att-course');
+  sel.innerHTML='<option value="">-- ជ្រើសរើសថ្នាក់ --</option>'+
+    [...new Set(db.courses.map(c=>c.class))].map(cl=>`<option>${cl}</option>`).join('');
+  renderAttendance();
+}
+
+let attState={};
+
+function renderAttendance(){
+  const date=document.getElementById('att-date').value;
+  const cls=document.getElementById('att-course').value;
+  if(!date||!cls){document.getElementById('att-list').innerHTML='<div class="empty"><i class="ti ti-calendar"></i>ជ្រើសរើសថ្ងៃ និងថ្នាក់</div>';return}
+  const students=db.students.filter(s=>s.class===cls);
+  if(!students.length){document.getElementById('att-list').innerHTML='<div class="empty"><i class="ti ti-users"></i>មិនមានសិស្សក្នុងថ្នាក់នេះ</div>';return}
+  attState=db.attendance[date]&&db.attendance[date][cls]?{...db.attendance[date][cls]}:{};
+  students.forEach(s=>{if(!attState[s.id])attState[s.id]='absent'});
+  document.getElementById('att-list').innerHTML=students.map(s=>{
+    const status=attState[s.id]||'absent';
+    return`<div class="att-row" id="att-row-${s.id}">
+      <div class="att-name"><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="width:28px;height:28px;font-size:12px">${s.name.charAt(0)}</div>${s.name}</div></div>
+      <div class="att-actions">
+        <button class="att-btn att-present ${status==='present'?'':'opacity-50'}" id="btn-p-${s.id}" onclick="setAtt('${s.id}','present')" style="${status==='present'?'':'opacity:.4'}">វត្តមាន</button>
+        <button class="att-btn att-absent" id="btn-a-${s.id}" onclick="setAtt('${s.id}','absent')" style="${status==='absent'?'':'opacity:.4'}">អវត្តមាន</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setAtt(sid,status){
+  attState[sid]=status;
+  const bp=document.getElementById('btn-p-'+sid);
+  const ba=document.getElementById('btn-a-'+sid);
+  if(bp)bp.style.opacity=status==='present'?'1':'0.4';
+  if(ba)ba.style.opacity=status==='absent'?'1':'0.4';
+}
+
+function markAllPresent(){
+  const cls=document.getElementById('att-course').value;
+  if(!cls)return;
+  db.students.filter(s=>s.class===cls).forEach(s=>setAtt(s.id,'present'));
+}
+
+function saveAttendance(){
+  const date=document.getElementById('att-date').value;
+  const cls=document.getElementById('att-course').value;
+  if(!date||!cls){showToast('⚠️ សូមជ្រើសរើសថ្ងៃ និងថ្នាក់');return}
+  if(!db.attendance[date])db.attendance[date]={};
+  db.attendance[date][cls]={...attState};
+  saveDB();showToast('✅ បានរក្សាទុកវត្តមាន');
+}
+
+// GRADES
+function initGrades(){
+  const cs=document.getElementById('grade-filter-course');
+  const prev=cs.value;
+  cs.innerHTML='<option value="">មុខវិជ្ជាទាំងអស់</option>'+db.courses.map(c=>`<option value="${c.id}" ${c.id===prev?'selected':''}>${c.name}</option>`).join('');
+  // populate selects in modal
+  const gs=document.getElementById('g-student');
+  gs.innerHTML='<option value="">-- ជ្រើសរើសសិស្ស --</option>'+db.students.map(s=>`<option value="${s.id}">${s.name} (${s.studentId})</option>`).join('');
+  const gc=document.getElementById('g-course');
+  gc.innerHTML='<option value="">-- ជ្រើសរើស --</option>'+db.courses.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  renderGrades();
+}
+
+function renderGrades(){
+  const filterCourse=document.getElementById('grade-filter-course').value;
+  const grades=filterCourse?db.grades.filter(g=>g.courseId===filterCourse):db.grades;
+  const tbody=document.getElementById('grades-body');
+  tbody.innerHTML=grades.length?grades.map(g=>{
+    const s=db.students.find(x=>x.id===g.studentId);
+    const c=db.courses.find(x=>x.id===g.courseId);
+    const letter=gradeLetter(g.score);
+    const lc={A:'green',B:'blue',C:'amber',D:'amber',F:'red'}[letter];
+    return`<tr>
+      <td>${s?s.name:'—'}</td>
+      <td>${c?c.name:'—'}</td>
+      <td style="font-weight:500">${g.score}</td>
+      <td><span class="badge badge-${lc}">${letter}</span></td>
+      <td>${g.semester||'ឆមាស 1'}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editGrade('${g.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteGrade('${g.id}')"><i class="ti ti-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join(''):'<tr><td colspan="6" class="empty"><i class="ti ti-chart-bar"></i><br>មិនទាន់មានពិន្ទុ</td></tr>';
+}
+
+function editGrade(id){
+  const g=db.grades.find(x=>x.id===id);if(!g)return;
+  document.getElementById('grade-modal-title').textContent='កែប្រែពិន្ទុ';
+  document.getElementById('g-edit-id').value=id;
+  document.getElementById('g-student').value=g.studentId;
+  document.getElementById('g-course').value=g.courseId;
+  document.getElementById('g-score').value=g.score;
+  document.getElementById('g-sem').value=g.semester||'ឆមាស 1';
+  openModal('grade-modal');
+}
+
+function saveGrade(){
+  const sid=document.getElementById('g-student').value;
+  const cid=document.getElementById('g-course').value;
+  const score=parseInt(document.getElementById('g-score').value);
+  if(!sid||!cid||isNaN(score)){showToast('⚠️ សូមបំពេញព័ត៌មានទាំងអស់');return}
+  const editId=document.getElementById('g-edit-id').value;
+  const data={id:editId||uid(),studentId:sid,courseId:cid,score,semester:document.getElementById('g-sem').value};
+  if(editId){const i=db.grades.findIndex(x=>x.id===editId);db.grades[i]=data}
+  else db.grades.push(data);
+  saveDB();closeModal('grade-modal');renderGrades();
+  showToast(editId?'✅ បានកែប្រែពិន្ទុ':'✅ បានបញ្ចូលពិន្ទុ');
+}
+
+function deleteGrade(id){
+  if(!confirm('លុបពិន្ទុនេះ?'))return;
+  db.grades=db.grades.filter(g=>g.id!==id);saveDB();renderGrades();showToast('🗑️ បានលុបពិន្ទុ');
+}
+
+// TEACHERS
+function renderTeachers(){
+  const tbody=document.getElementById('teachers-body');
+  tbody.innerHTML=db.teachers.length?db.teachers.map(t=>`
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:8px"><div class="avatar" style="background:var(--green)">${t.name.charAt(0)}</div>${t.name}</div></td>
+      <td>${t.subject||'—'}</td>
+      <td>${t.phone||'—'}</td>
+      <td>${t.email||'—'}</td>
+      <td>${statusBadge(t.status)}</td>
+      <td style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editTeacher('${t.id}')"><i class="ti ti-edit"></i></button>
+        <button class="btn btn-danger btn-sm" onclick="deleteTeacher('${t.id}')"><i class="ti ti-trash"></i></button>
+      </td>
+    </tr>`).join(''):'<tr><td colspan="6" class="empty"><i class="ti ti-chalkboard"></i><br>មិនទាន់មានគ្រូ</td></tr>';
+}
+
+function editTeacher(id){
+  const t=db.teachers.find(x=>x.id===id);if(!t)return;
+  document.getElementById('teacher-modal-title').textContent='កែប្រែព័ត៌មានគ្រូ';
+  document.getElementById('t-edit-id').value=id;
+  document.getElementById('t-name').value=t.name;
+  document.getElementById('t-subject').value=t.subject||'';
+  document.getElementById('t-phone').value=t.phone||'';
+  document.getElementById('t-email').value=t.email||'';
+  document.getElementById('t-status').value=t.status;
+  openModal('teacher-modal');
+}
+
+function saveTeacher(){
+  const name=document.getElementById('t-name').value.trim();
+  if(!name){showToast('⚠️ សូមបំពេញឈ្មោះ');return}
+  const editId=document.getElementById('t-edit-id').value;
+  const data={id:editId||uid(),name,
+    subject:document.getElementById('t-subject').value,
+    phone:document.getElementById('t-phone').value,
+    email:document.getElementById('t-email').value,
+    status:document.getElementById('t-status').value};
+  if(editId){const i=db.teachers.findIndex(x=>x.id===editId);db.teachers[i]=data}
+  else db.teachers.push(data);
+  saveDB();closeModal('teacher-modal');renderTeachers();
+  showToast(editId?'✅ បានកែប្រែព័ត៌មានគ្រូ':'✅ បានបន្ថែមគ្រូ');
+}
+
+function deleteTeacher(id){
+  if(!confirm('លុបគ្រូនេះ?'))return;
+  db.teachers=db.teachers.filter(t=>t.id!==id);saveDB();renderTeachers();showToast('🗑️ បានលុបគ្រូ');
+}
+
+// override open modal to init forms
+const _openModal=openModal;
+window.openModal=function(id){
+  if(id==='student-modal'){
+    if(!document.getElementById('student-edit-id').value){
+      document.getElementById('student-modal-title').textContent='បញ្ចូលសិស្សថ្មី';
+      ['s-name','s-id','s-dob','s-address','s-phone','s-email'].forEach(x=>document.getElementById(x).value='');
+    }
+  }
+  if(id==='course-modal'&&!document.getElementById('course-edit-id').value){
+    document.getElementById('course-modal-title').textContent='បន្ថែមមុខវិជ្ជា';
+    ['c-name','c-code','c-hours','c-desc'].forEach(x=>document.getElementById(x).value='');
+    const ts=document.getElementById('c-teacher');
+    ts.innerHTML='<option value="">-- ជ្រើសរើសគ្រូ --</option>'+db.teachers.map(t=>`<option value="${t.id}">${t.name}</option>`).join('');
+  }
+  if(id==='teacher-modal'&&!document.getElementById('t-edit-id').value){
+    document.getElementById('teacher-modal-title').textContent='បន្ថែមគ្រូ';
+    ['t-name','t-subject','t-phone','t-email'].forEach(x=>document.getElementById(x).value='');
+  }
+  if(id==='grade-modal'){
+    document.getElementById('g-edit-id').value='';
+    document.getElementById('grade-modal-title').textContent='បញ្ចូលពិន្ទុ';
+    document.getElementById('g-score').value='';
+    const gs=document.getElementById('g-student');
+    gs.innerHTML='<option value="">-- ជ្រើសរើសសិស្ស --</option>'+db.students.map(s=>`<option value="${s.id}">${s.name} (${s.studentId})</option>`).join('');
+    const gc=document.getElementById('g-course');
+    gc.innerHTML='<option value="">-- ជ្រើសរើស --</option>'+db.courses.map(c=>`<option value="${c.id}">${c.name}</option>`).join('');
+  }
+  _openModal(id);
+};
+
+// close on backdrop click
+document.querySelectorAll('.modal-overlay').forEach(o=>{
+  o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open')});
+});
+
+// init
+initStorage().then(()=>{refreshDashboard()});
+</script>
